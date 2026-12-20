@@ -1,0 +1,21 @@
+# Fails when the live API has something this client does not know yet.
+name: API changes
+
+on:
+  schedule:
+    - cron: "37 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Take the live API description
+        run: curl -fsSL -A filmstills-rust-codegen -o openapi.json https://filmstills.io/docs/api/openapi.json
+      - name: Types and methods still match it
+        run: cargo test
