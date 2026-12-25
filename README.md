@@ -43,7 +43,7 @@ Keep the key on your server: anyone who gets your program can read a key inside 
 ## More
 
 ```rust
-use filmstills::{ClipOptions, ImageInput, ImageSearchOptions, LinesOptions, SearchOptions};
+use filmstills::{ClipOptions, FilmFramesOptions, FrameOptions, ImageInput, ImageSearchOptions, LinesOptions, SearchOptions};
 
 // By image: a file or a public link
 client.search_by_image(ImageInput::bytes(std::fs::read("reference.jpg")?), ImageSearchOptions::new().limit(20)).await?;
@@ -70,6 +70,16 @@ client.similar("1RNJ47E65GH2BH8VGS9ZM5H3BV", Default::default()).await?;
 // Films
 client.film("blade-runner-2049-2017").await?;
 client.film_frames("blade-runner-2049-2017", Default::default()).await?;
+
+// Who is in the shot: a box for each face, the actor and the character
+let shot = client.frame_with("1RNJ47E65GH2BH8VGS9ZM5H3BV", FrameOptions::new().names(true)).await?;
+for face in shot.people.unwrap_or_default() {
+    println!("{:?} {:?} {:?}", face.r#box, face.person.map(|person| person.name), face.character);
+}
+
+// Only shots with an actor (Pro ×10)
+client.search("close-up, neon light", SearchOptions::new().actor("ryan-gosling")).await?;
+client.film_frames("blade-runner-2049-2017", FilmFramesOptions::new().actor("ryan-gosling")).await?;
 
 // Every page, one by one (each page is one call of your plan)
 let mut cursor = None;

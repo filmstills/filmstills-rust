@@ -44,7 +44,7 @@ fn calls() -> BTreeMap<&'static str, Call> {
     BTreeMap::from([
         (
             "search",
-            call!(c => c.search("neon rain", SearchOptions::new().shot("wide").light("low_key").color("teal,orange").faces("1").aspect("2.39").kind("film").decade("1980").film("alien-1979").limit(5).cursor("c"))),
+            call!(c => c.search("neon rain", SearchOptions::new().shot("wide").light("low_key").color("teal,orange").faces("1").aspect("2.39").kind("film").decade("1980").film("alien-1979").actor("sigourney-weaver").limit(5).cursor("c"))),
         ),
         (
             "searchByImage",
@@ -55,7 +55,7 @@ fn calls() -> BTreeMap<&'static str, Call> {
             "similar",
             call!(c => c.similar(SHOT, SimilarOptions::new().shot("wide").light("low_key").color("teal").faces("1").aspect("2.39").kind("film").decade("1980").film("alien-1979").limit(5))),
         ),
-        ("frame", call!(c => c.frame(SHOT))),
+        ("frame", call!(c => c.frame_with(SHOT, FrameOptions::new().faces(true).names(true)))),
         ("image", call!(c => c.image(SHOT, Some(1280)))),
         ("orderClip", call!(c => c.order_clip(SHOT, ClipOptions::new().format("gif").time(1.5).end(3.0)))),
         ("clip", call!(c => c.clip("clp_1"))),
@@ -64,7 +64,10 @@ fn calls() -> BTreeMap<&'static str, Call> {
             call!(c => c.films(FilmsOptions::new().letter("#").decade(1980).kind("film").sort("year").limit(5).cursor("c"))),
         ),
         ("film", call!(c => c.film("alien-1979"))),
-        ("filmFrames", call!(c => c.film_frames("alien-1979", FilmFramesOptions::new().limit(5).cursor("c")))),
+        (
+            "filmFrames",
+            call!(c => c.film_frames("alien-1979", FilmFramesOptions::new().actor("sigourney-weaver").limit(5).cursor("c"))),
+        ),
         ("saved", call!(c => c.saved(SavedOptions::new().folder(12).limit(5).cursor("c")))),
         ("save", call!(c => c.save(SHOT, Some(&[12])))),
         ("unsave", call!(c => c.unsave(SHOT))),

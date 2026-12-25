@@ -274,8 +274,14 @@ impl Filmstills {
 
     /// One shot with its film and its neighbours. Lists already carry each shot: do not fetch them one by one.
     pub async fn frame(&self, frame_id: &str) -> Result<ShotDetails, Error> {
+        self.frame_with(frame_id, FrameOptions::new()).await
+    }
+
+    /// The same as [`frame`](Self::frame), with the people in the shot: `faces` adds where each face is, `names` also
+    /// the actor and the character. Names have a daily limit, and `people_note` says when it is used up.
+    pub async fn frame_with(&self, frame_id: &str, options: FrameOptions) -> Result<ShotDetails, Error> {
         let path = format!("/frames/{}", segment(frame_id)?);
-        self.call(Method::GET, path, Vec::new(), Body::None).await
+        self.call(Method::GET, path, fields(&options), Body::None).await
     }
 
     /// A link to the image: 480, 960 (default with `None`), 1280 or 1920 px wide.
@@ -357,7 +363,7 @@ impl Filmstills {
         self.call(Method::GET, path, Vec::new(), Body::None).await
     }
 
-    /// The best shots of a film.
+    /// The best shots of a film; with `actor`, all shots of this actor in it.
     pub async fn film_frames(&self, slug: &str, options: FilmFramesOptions) -> Result<FilmShots, Error> {
         let path = format!("/films/{}/frames", segment(slug)?);
         self.call(Method::GET, path, fields(&options), Body::None).await

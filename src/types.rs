@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 /// The version of the API this client was made for.
-pub const API_VERSION: &str = "1.8.2";
+pub const API_VERSION: &str = "1.9.0";
 
 /// Options of [`Filmstills::search`](crate::Filmstills::search): `SearchOptions::new().limit(10)`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -36,6 +36,9 @@ pub struct SearchOptions {
     /// Film slug: search inside one film.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub film: Option<String>,
+    /// Only shots with this actor in them; with film — only their shots in that film. Name or slug: ryan-gosling. Pro ×10 only, otherwise 403 actor_filter_not_in_plan. Each new actor + film pair counts once in the daily limit of actor names; when it ends, shots of new pairs are left out and actor_note says how many.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub actor: Option<String>,
     /// Results per page, 1–60. Default 40.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
@@ -95,6 +98,12 @@ impl SearchOptions {
     /// Film slug: search inside one film.
     pub fn film(mut self, value: impl Into<String>) -> Self {
         self.film = Some(value.into());
+        self
+    }
+
+    /// Only shots with this actor in them; with film — only their shots in that film. Name or slug: ryan-gosling. Pro ×10 only, otherwise 403 actor_filter_not_in_plan. Each new actor + film pair counts once in the daily limit of actor names; when it ends, shots of new pairs are left out and actor_note says how many.
+    pub fn actor(mut self, value: impl Into<String>) -> Self {
+        self.actor = Some(value.into());
         self
     }
 
@@ -339,6 +348,37 @@ impl SimilarOptions {
     }
 }
 
+/// Options of [`Filmstills::frame_with`](crate::Filmstills::frame_with): `FrameOptions::new().names(true)`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct FrameOptions {
+    /// Set to 1 to add people: where each face is — box (fractions of the image: x, y, w, h) and named (whether we know the name). No limit besides the call itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub faces: Option<bool>,
+    /// Set to 1 to add people with names: person (the actor) and character for each face. A daily limit of new actors per film: past it the boxes still come, person is null with named true, and people_note says so.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub names: Option<bool>,
+}
+
+impl FrameOptions {
+    /// No options: what the API does by default.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Set to 1 to add people: where each face is — box (fractions of the image: x, y, w, h) and named (whether we know the name). No limit besides the call itself.
+    pub fn faces(mut self, value: bool) -> Self {
+        self.faces = Some(value);
+        self
+    }
+
+    /// Set to 1 to add people with names: person (the actor) and character for each face. A daily limit of new actors per film: past it the boxes still come, person is null with named true, and people_note says so.
+    pub fn names(mut self, value: bool) -> Self {
+        self.names = Some(value);
+        self
+    }
+}
+
 /// Options of [`Filmstills::order_clip`](crate::Filmstills::order_clip): `ClipOptions::new().limit(10)`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[non_exhaustive]
@@ -450,6 +490,9 @@ impl FilmsOptions {
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[non_exhaustive]
 pub struct FilmFramesOptions {
+    /// All shots of this actor in the film, in story order, instead of the best shots; total says how many. Name or slug: ryan-gosling. Pro ×10 only, otherwise 403 actor_filter_not_in_plan. Each new actor + film pair counts once in the daily limit of actor names; when it ends, shots of new pairs are left out and actor_note says how many.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub actor: Option<String>,
     /// Results per page, 1–100. Default 24.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
@@ -462,6 +505,12 @@ impl FilmFramesOptions {
     /// No options: what the API does by default.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// All shots of this actor in the film, in story order, instead of the best shots; total says how many. Name or slug: ryan-gosling. Pro ×10 only, otherwise 403 actor_filter_not_in_plan. Each new actor + film pair counts once in the daily limit of actor names; when it ends, shots of new pairs are left out and actor_note says how many.
+    pub fn actor(mut self, value: impl Into<String>) -> Self {
+        self.actor = Some(value.into());
+        self
     }
 
     /// Results per page, 1–100. Default 24.
@@ -668,6 +717,43 @@ pub struct ShotDetails {
     pub clip_seconds: Option<f64>,
     pub film: Option<ShotFilm>,
     pub neighbors: ShotDetailsNeighbors,
+    /// Only with faces=1 or names=1; null — faces of this shot are not counted yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people: Option<Vec<Face>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people_note: Option<String>,
+}
+
+/// `FaceBox` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct FaceBox {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// `FacePerson` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct FacePerson {
+    pub name: String,
+    pub url: String,
+}
+
+/// `Face` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Face {
+    pub face: String,
+    pub r#box: FaceBox,
+    pub named: bool,
+    /// Only with names=1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person: Option<FacePerson>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub character: Option<String>,
 }
 
 /// `SearchResultsQuery` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
@@ -678,6 +764,15 @@ pub struct SearchResultsQuery {
     pub lang: Option<String>,
 }
 
+/// Only with actor: who was found.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SearchResultsActor {
+    pub name: String,
+    pub slug: String,
+    pub url: String,
+}
+
 /// `SearchResults` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -686,6 +781,12 @@ pub struct SearchResults {
     /// Send it as cursor for the next page; null — no more.
     pub next_cursor: Option<String>,
     pub query: SearchResultsQuery,
+    /// Only with actor: who was found.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actor: Option<SearchResultsActor>,
+    /// Only with actor: why some shots, or all, are missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actor_note: Option<String>,
 }
 
 /// `ImageSearchResults` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
@@ -845,6 +946,15 @@ pub struct Film {
     pub poster_url: Option<String>,
 }
 
+/// Only with actor: who was found.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct FilmShotsActor {
+    pub name: String,
+    pub slug: String,
+    pub url: String,
+}
+
 /// `FilmShots` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -853,6 +963,15 @@ pub struct FilmShots {
     pub data: Vec<Shot>,
     /// Send it as cursor for the next page; null — no more.
     pub next_cursor: Option<String>,
+    /// Only with actor: who was found.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actor: Option<FilmShotsActor>,
+    /// Only with actor: why some shots, or all, are missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actor_note: Option<String>,
+    /// Only with actor: how many shots in all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<i64>,
 }
 
 /// `FilmOfShots` in answers of the API: see the [API reference](https://filmstills.io/docs/api).

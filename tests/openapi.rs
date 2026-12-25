@@ -24,7 +24,8 @@ fn pascal(name: &str) -> String {
 }
 
 fn field_name(name: &str) -> String {
-    const KEYWORDS: &[&str] = &["type", "match", "move", "ref", "self", "use", "where", "loop", "fn", "mod", "impl"];
+    const KEYWORDS: &[&str] =
+        &["box", "type", "match", "move", "ref", "self", "use", "where", "loop", "fn", "mod", "impl"];
     if KEYWORDS.contains(&name) {
         format!("r#{name}")
     } else {
@@ -145,6 +146,7 @@ impl Gen {
                 "string" => ("String", "value: impl Into<String>"),
                 "integer" => ("i64", "value: i64"),
                 "number" => ("f64", "value: f64"),
+                "boolean" => ("bool", "value: bool"),
                 other => panic!("{name}.{field}: type {other}"),
             };
             let mut text = text.unwrap_or_default();
@@ -162,9 +164,10 @@ impl Gen {
                 field_name(&field)
             );
         }
+        let example = if name == "FrameOptions" { ".names(true)" } else { ".limit(10)" };
         let _ = write!(
             self.out,
-            "/// Options of [`Filmstills::{method}`](crate::Filmstills::{method}): `{name}::new().limit(10)`.\n\
+            "/// Options of [`Filmstills::{method}`](crate::Filmstills::{method}): `{name}::new(){example}`.\n\
              #[derive(Debug, Clone, Default, PartialEq, Serialize)]\n#[non_exhaustive]\npub struct {name} {{\n{body}}}\n\n\
              impl {name} {{\n    /// No options: what the API does by default.\n    pub fn new() -> Self {{\n        Self::default()\n    }}\n\n{}}}\n\n",
             setters.trim_end().to_string() + "\n"
@@ -210,6 +213,7 @@ fn generate() -> String {
     gen.options("ImageSearchOptions", "search_by_image", body(&spec, "/search/image", "post", &["url"]));
     gen.options("LinesOptions", "lines", query(&spec, "/lines", &["q"]));
     gen.options("SimilarOptions", "similar", query(&spec, "/frames/{id}/similar", &[]));
+    gen.options("FrameOptions", "frame_with", query(&spec, "/frames/{id}", &[]));
     gen.options("ClipOptions", "order_clip", body(&spec, "/frames/{id}/clips", "post", &[]));
     gen.options("FilmsOptions", "films", query(&spec, "/films", &[]));
     gen.options("FilmFramesOptions", "film_frames", query(&spec, "/films/{slug}/frames", &[]));
