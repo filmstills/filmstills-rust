@@ -426,6 +426,15 @@ impl Filmstills {
         self.call(Method::DELETE, path, Vec::new(), Body::None).await
     }
 
+    // Account
+
+    /// What your account has left: calls, searches, downloads and clips, and when each resets.
+    ///
+    /// Free, and works when the quota is used up. In `limit`, `None` means no limit and 0 means not in your plan.
+    pub async fn limits(&self) -> Result<AccountLimits, Error> {
+        self.call(Method::GET, "/limits".into(), Vec::new(), Body::None).await
+    }
+
     // Requests
 
     async fn call<Answer: DeserializeOwned>(

@@ -89,6 +89,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let deleted = client.delete_folder(folder.id).await?;
     println!("delete_folder: {}", deleted.deleted);
 
+    let account = client.limits().await?;
+    println!("limits: plan {}, calls left {:?}", account.plan, account.limits.calls.remaining);
+
     match client.frame("00000000000000000000000000").await {
         Err(filmstills::Error::Api(error)) => println!("a shot that is not there: {:?} {}", error.kind(), error.code),
         other => println!("a shot that is not there: unexpected {other:?}"),

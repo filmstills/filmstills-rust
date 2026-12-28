@@ -142,6 +142,13 @@ When the API is busy or the connection breaks, the client tries again, twice by 
 
 Calls, searches, downloads and clips count against [your plan](https://filmstills.io/pricing?utm_source=crates). The API takes up to 60 requests a minute and up to 3 searches at a time.
 
+What your account has left, and when it resets; asking is free and works when the quota is used up:
+
+```rust
+let left = client.limits().await?.limits.downloads;
+println!("{:?} of {:?} until {:?}", left.remaining, left.limit, left.resets_at); // None in limit: no limit
+```
+
 ## Other ways in
 
 - [filmstills for JavaScript and TypeScript](https://github.com/filmstills/filmstills-js), [Python](https://github.com/filmstills/filmstills-python) and [PHP](https://github.com/filmstills/filmstills-php)

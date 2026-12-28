@@ -77,6 +77,7 @@ fn calls() -> BTreeMap<&'static str, Call> {
         ("deleteFolder", call!(c => c.delete_folder(12))),
         ("addToFolder", call!(c => c.add_to_folder(12, SHOT))),
         ("removeFromFolder", call!(c => c.remove_from_folder(12, SHOT))),
+        ("limits", call!(c => c.limits())),
     ])
 }
 
@@ -228,6 +229,18 @@ async fn answers_are_unwrapped() {
 
 async fn server_with(answer: ResponseTemplate) -> MockServer {
     server(answer).await
+}
+
+#[tokio::test]
+async fn limits() {
+    let answer = example(&spec(), &operations()["limits"].2);
+    let server = server(ok(answer.clone())).await;
+    let account = client(&server).limits().await.unwrap();
+    assert_eq!(serde_json::to_value(&account).unwrap(), answer);
+    assert_eq!(account.plan, "pro");
+    assert_eq!(account.limits.searches.limit, None, "no limit is not the same as 0");
+    assert_eq!(account.limits.image_and_dialogue_searches.remaining, Some(0));
+    assert_eq!(account.limits.downloads.max_width, Some(1920));
 }
 
 #[tokio::test]

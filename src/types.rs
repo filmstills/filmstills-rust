@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 /// The version of the API this client was made for.
-pub const API_VERSION: &str = "1.9.0";
+pub const API_VERSION: &str = "1.10.0";
 
 /// Options of [`Filmstills::search`](crate::Filmstills::search): `SearchOptions::new().limit(10)`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -1086,4 +1086,59 @@ pub struct Folders {
 pub struct DeletedFolder {
     pub id: i64,
     pub deleted: bool,
+}
+
+/// `AccountLimitsLimits` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountLimitsLimits {
+    /// Calls of this API and of the MCP tools together, as in X-Quota-Remaining.
+    pub calls: Limit,
+    /// New searches by text. A search counts as a call too.
+    pub searches: Limit,
+    /// New searches by image and by a line of dialogue.
+    pub image_and_dialogue_searches: Limit,
+    pub downloads: DownloadLimit,
+    pub clips: Limit,
+}
+
+/// `AccountLimits` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountLimits {
+    /// Your plan. Known values: `free`, `trial`, `pro`; others may come.
+    pub plan: String,
+    pub limits: AccountLimitsLimits,
+}
+
+/// `Limit` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Limit {
+    pub used: i64,
+    /// null — no limit, 0 — not in your plan.
+    pub limit: Option<i64>,
+    /// null — no limit.
+    pub remaining: Option<i64>,
+    /// day, week, month, or plan — the whole time on this plan. null — no limit, or not in your plan.
+    pub period: Option<String>,
+    /// When used goes back to 0, UTC. null — it does not reset.
+    pub resets_at: Option<String>,
+}
+
+/// `DownloadLimit` in answers of the API: see the [API reference](https://filmstills.io/docs/api).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DownloadLimit {
+    pub used: i64,
+    /// null — no limit, 0 — not in your plan.
+    pub limit: Option<i64>,
+    /// null — no limit.
+    pub remaining: Option<i64>,
+    /// day, week, month, or plan — the whole time on this plan. null — no limit, or not in your plan.
+    pub period: Option<String>,
+    /// When used goes back to 0, UTC. null — it does not reset.
+    pub resets_at: Option<String>,
+    /// The widest image link of your plan, px.
+    pub max_width: Option<i64>,
 }
