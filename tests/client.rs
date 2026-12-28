@@ -457,6 +457,33 @@ async fn download() {
 }
 
 #[tokio::test]
+async fn a_refused_download_is_repeated() {
+    let busy = json!({ "error": { "code": "too_many_at_once", "message": "Up to 3 parallel downloads." } });
+    let refused = ResponseTemplate::new(429).set_body_json(busy);
+    let server = MockServer::start().await;
+    Mock::given(any())
+        .respond_with(refused.clone().insert_header("Retry-After", "0.05"))
+        .up_to_n_times(2)
+        .mount(&server)
+        .await;
+    Mock::given(any()).respond_with(ResponseTemplate::new(200).set_body_bytes(vec![1, 2, 3])).mount(&server).await;
+    let link = |server: &MockServer| format!("{}/d/1.webp?signature=x", server.uri());
+    assert_eq!(client(&server).download(&link(&server)).await.unwrap(), vec![1, 2, 3]);
+    assert_eq!(server.received_requests().await.unwrap().len(), 3);
+
+    // Refused every time: three tries in all, and the error says why.
+    let server = server_with(refused.insert_header("Retry-After", "0")).await;
+    let error = client(&server).download(&link(&server)).await.unwrap_err();
+    assert_eq!(error.api().unwrap().code, "too_many_at_once");
+    assert_eq!(server.received_requests().await.unwrap().len(), 3);
+
+    // An expired link will not get better.
+    let server = server_with(ResponseTemplate::new(403)).await;
+    assert!(client(&server).download(&link(&server)).await.is_err());
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+}
+
+#[tokio::test]
 async fn the_api_key() {
     // The only test that touches the environment.
     std::env::remove_var("FILMSTILLS_API_KEY");

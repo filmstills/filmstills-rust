@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 /// The version of the API this client was made for.
-pub const API_VERSION: &str = "1.10.0";
+pub const API_VERSION: &str = "1.10.1";
 
 /// Options of [`Filmstills::search`](crate::Filmstills::search): `SearchOptions::new().limit(10)`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]

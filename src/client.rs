@@ -339,13 +339,28 @@ impl Filmstills {
     }
 
     /// The file behind a link from [`image`](Self::image), a clip, a thumbnail or a preview. The API key is not sent.
+    /// A download that was refused because too many run at once, or broke off, is repeated like any other request.
     pub async fn download(&self, url: &str) -> Result<Vec<u8>, Error> {
+        let mut attempt = 0;
+        loop {
+            let error = match self.fetch(url).await {
+                Ok(file) => return Ok(file),
+                Err(error) => error,
+            };
+            self.wait_to_retry(error, &Method::GET, attempt).await?;
+            attempt += 1;
+        }
+    }
+
+    async fn fetch(&self, url: &str) -> Result<Vec<u8>, Error> {
         let connection = |e| Error::Connection(ConnectionError::new("The download failed", e));
         let response = self.plain.get(url).send().await.map_err(connection)?;
         let status = response.status();
+        let retry_after = retry_after(&response);
         let file = response.bytes().await.map_err(connection)?;
         if !status.is_success() {
-            return Err(Error::Api(Box::new(ApiError::new(status.as_u16(), None, None))));
+            let answer: Option<Value> = serde_json::from_slice(&file).ok();
+            return Err(Error::Api(Box::new(ApiError::new(status.as_u16(), answer.as_ref(), retry_after))));
         }
         Ok(file.to_vec())
     }
@@ -473,24 +488,24 @@ impl Filmstills {
                 Ok(answer) => return Ok(answer),
                 Err(error) => error,
             };
-            let delay = if attempt < self.max_retries { self.retry_delay(&error, &method, attempt) } else { None };
-            let Some(delay) = delay else { return Err(error) };
-            tokio::time::sleep(delay).await;
+            self.wait_to_retry(error, &method, attempt).await?;
             attempt += 1;
         }
+    }
+
+    /// Waits before another try; gives the error back when there should be none.
+    async fn wait_to_retry(&self, error: Error, method: &Method, attempt: u32) -> Result<(), Error> {
+        let delay = if attempt < self.max_retries { self.retry_delay(&error, method, attempt) } else { None };
+        let Some(delay) = delay else { return Err(error) };
+        tokio::time::sleep(delay).await;
+        Ok(())
     }
 
     async fn send<Answer: DeserializeOwned>(&self, request: reqwest::RequestBuilder) -> Result<Answer, Error> {
         let connection = |e| Error::Connection(ConnectionError::new("Could not reach the filmstills API", e));
         let response = request.send().await.map_err(connection)?;
         let status = response.status();
-        let retry_after = response
-            .headers()
-            .get(RETRY_AFTER)
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.trim().parse::<f64>().ok())
-            .filter(|v| v.is_finite() && *v >= 0.0)
-            .map(Duration::from_secs_f64);
+        let retry_after = retry_after(&response);
         let text = response.bytes().await.map_err(connection)?;
         let answer: Option<Value> = serde_json::from_slice(&text).ok();
         match answer {
@@ -520,6 +535,17 @@ impl Filmstills {
         let wait = 0.5 * 2f64.powi(attempt as i32) * (1.0 + jitter() / 4.0);
         Some(Duration::from_secs_f64(wait).min(self.max_retry_wait))
     }
+}
+
+/// How long the API asks to wait, when it says so.
+fn retry_after(response: &reqwest::Response) -> Option<Duration> {
+    response
+        .headers()
+        .get(RETRY_AFTER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .map(Duration::from_secs_f64)
 }
 
 #[cfg(test)]

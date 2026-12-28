@@ -140,7 +140,7 @@ When the API is busy or the connection breaks, the client tries again, twice by 
 
 ## Limits
 
-Calls, searches, downloads and clips count against [your plan](https://filmstills.io/pricing?utm_source=crates). The API takes up to 60 requests a minute and up to 3 searches at a time.
+Calls, searches, downloads and clips count against [your plan](https://filmstills.io/pricing?utm_source=crates). The API takes up to 60 requests a minute, up to 3 searches at a time and up to 3 parallel downloads of images 960 px and wider.
 
 What your account has left, and when it resets; asking is free and works when the quota is used up:
 
